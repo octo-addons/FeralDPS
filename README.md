@@ -100,7 +100,7 @@ FeralDPS and FeralTrack need **nothing but the OctoWoW client** to load and run.
 
 ## Versions
 
-The version in `FeralDPS.toc` is what the addon reports in chat; releases are tagged with it (`v1.16.13`).
+The version in `FeralDPS.toc` is what the addon reports in chat; releases are tagged with it (`v1.16.14`).
 
 Changing the addon: read `DEVELOPMENT.md` first.
 

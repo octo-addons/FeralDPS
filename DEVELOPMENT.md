@@ -31,6 +31,7 @@ Each of these fixed a problem that was measured in the raid logs. Keep them when
 | 1.16.10 | Carnage is counted when a Rip tick arrives after the Rip's own end (`F_.ripNaturalEnd`, `carnagePendingN`). The old "tick number past the tick count" could never count | `bleedTick` |
 | 1.16.10 | Our Rip/Rake timers are stored per target GUID and restored on target change (`F_.byGuid`). A target we have no bleed on starts at zero even when another feral's Rip is on it | `PLAYER_TARGET_CHANGED` handler |
 | 1.16.10 | Red error text is only a refused press when it can be: looting text is ignored, text after an item press belongs to the item, self-casts (Reshift, Tiger's Fury, Berserk, Enrage) are not refused by range/facing text | `UI_ERROR_MESSAGE` handler |
+| 1.16.14 | ...but text after an item press belongs to the item **only** if it does not name an ability or a spell and no ability was pressed after the item (`afterItem`, `namesSpell`). Otherwise a Rip refused right after the potion keeps its 16 s timer and the points go into a Bite | `UI_ERROR_MESSAGE` handler |
 | 1.16.10 | Potion / juju are confirmed by their cooldown before they are announced or counted; a refused one is held 20 s (`F_.itemPending`, `F_.itemHold`) | `tryBossConsumables` |
 | 1.16.10 | Lucifron's Curse doubles the cost table and holds Reshift (`COST_CURSES`, `curseFactor`, `F_.costFactor`) | `computeCosts`, `refreshCostFactor`, `reshiftWhy` |
 | 1.16.10 | `/fdps farm` on a ?? boss plays the cat rotation | `executeRotation`, `pickSpell` |
@@ -56,10 +57,11 @@ There is no way to run the client from here, so every version is checked like th
 
 The stand-in is a model of the game, not the game. A pass is necessary, not sufficient.
 
-Open after 1.16.13: why the client shows no global cooldown after some Bites is not known (seen once, after a Bite that killed the target with a second mob in combat). Also: none of the 1.16.10 changes has been through a raid yet. Mighty Rage Potion is refused on Vaelastrasz for a reason that is not known. If Lucifron's Curse has another name on OctoWoW, change the one entry in `COST_CURSES`.
+Open after 1.16.14: why the client shows no global cooldown after some Bites is not known (seen once, after a Bite that killed the target with a second mob in combat); on 2 Dec the reading also went empty 0.25s after a potion was used, 0.35s before the GCD ended. The trace does not fold a stun: a key held while stunned wrote 1400 lines in 2s and left 13s of Razorgore in the log (two error texts alternate). Also: none of the 1.16.10 changes has been through a raid yet. Mighty Rage Potion is refused on Vaelastrasz for a reason that is not known. If Lucifron's Curse has another name on OctoWoW, change the one entry in `COST_CURSES`.
 
 ## History
 
+- 1.16.14 (2 Dec 2026) - First raid with 1.16.10-1.16.13 (BWL). Razorgore trace: Mighty Rage Potion "before Rip", Rip pressed 0.25s later into a GCD the client no longer showed, refused with "Ability is not ready yet." - and the 1.16.10 rule gave that line to the potion. Rip timer stayed at 16s, 5 CP went into a Bite, no Rip on the boss. The line now goes to the item only when it can be the item's. New test with `W.hideGcdAfterItem`.
 - 1.16.13 (28 Nov 2026) - Reshift is no longer pressed into the GCD of the ability before it (traced: 0.3s after a killing Bite the client showed no cooldown; the press did nothing and locked Reshift for 1.5s). Trace: "cannot afford" decisions fold per energy level.
 - 1.16.12 (28 Nov 2026) - Tiger's Fury no longer goes out in front of a ready Bite (traced on Winterspring cats: 25 energy for three seconds of buff, Bite 1.5s late); the trace keeps minutes instead of 20 seconds when a key is held out of range.
 - 1.16.11 (28 Nov 2026) - `/fdps step` removed: the client blocks addons from moving the character (popup on the first step). Everything else from 1.16.10 stays.

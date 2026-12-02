@@ -121,6 +121,8 @@ env.GetSpellCooldown = function(idx)
   if cd and cd.start + cd.dur > W.t then return cd.start, cd.dur end
   -- W.hideBiteGcd: the client shows no cooldown after a Bite although the GCD runs (seen in game)
   if W.hideBiteGcd and W.gcdSpell == "Ferocious Bite" then return 0, 0 end
+  -- W.hideGcdAfterItem: 0.2s after a potion is used the client shows no cooldown although the GCD runs (Razorgore, 2 Dec)
+  if W.hideGcdAfterItem and W.itemUsedAt and W.t - W.itemUsedAt >= 0.2 and W.t - W.itemUsedAt < 1.0 then return 0, 0 end
   if W.gcdStart + W.gcdDur > W.t then return W.gcdStart, W.gcdDur end
   return 0, 0
 end
@@ -148,6 +150,7 @@ env.UseContainerItem = function(bag, slot)
   table.insert(W.casts, { t = W.t, spell = "ITEM " .. it.name })
   if W.refuseItems then uierr("Item is not ready yet.") return end
   W.itemCd[it.id] = { start = W.t, dur = it.cd }
+  W.itemUsedAt = W.t
 end
 env.SpellIsTargeting = function() return false end
 env.SpellTargetUnit = function() end

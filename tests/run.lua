@@ -258,5 +258,42 @@ return function(addonPath, isNew)
     return M.count("Reshift") .. " Reshifts, none wasted"
   end)
 
+  -- 1.16.14: Razorgore, 2 Dec. The potion goes out "before Rip", the client then
+  -- shows no GCD, Rip is pressed into the running GCD and refused with
+  -- "Ability is not ready yet." - and 1.16.13 gave that line to the potion.
+  scenario("a Rip refused right after the potion is not taken for a Rip on the boss", function()
+    local M, env, W, F = boot(addonPath, function(M, env, W)
+      env.FeralDPS_Settings.useRagePot = true
+      W.items[1] = { id = 13442, name = "Mighty Rage Potion", cd = 120 }
+    end)
+    W.hideGcdAfterItem = true
+    local worst, refused, staged = 0, 0, false
+    local e0 = 0
+    for i = 1, 600 do
+      M.step(0.05); M.press("cat")
+      -- the moment the potion goes out: a Shred 0.4s ago made the fifth point,
+      -- its GCD is still running and there is energy for the Rip
+      if not staged and M.count("ITEM Mighty Rage Potion") == 1 then
+        staged = true
+        W.cp, W.energy = 5, 80
+        W.gcdStart, W.gcdDur, W.gcdSpell = W.t - 0.4, 1.0, "Shred"
+      end
+      for k = e0 + 1, #W.errors do
+        if staged and string.find(W.errors[k].msg, "not ready") then refused = refused + 1 end
+      end
+      e0 = #W.errors
+      local real = 0
+      for _, d in ipairs(W.targets.boss.deb) do if d.name == "Rip" and d.mine and d.untilT > W.t then real = d.untilT - W.t end end
+      local thinks = env.FeralDPS.State().rip
+      if real == 0 and thinks > 1 then worst = worst + 0.05 end
+    end
+    local refusedRip = refused
+    check(M.count("ITEM Mighty Rage Potion") == 1, "potion presses: " .. M.count("ITEM Mighty Rage Potion"))
+    check(refusedRip >= 1, "nothing was refused after the potion, the test proves nothing")
+    check(M.count("Rip") >= 1, "no Rip in 30s")
+    check(worst < 0.6, string.format("the addon showed a Rip that was not on the boss for %.1fs", worst))
+    return string.format("%d refused presses after the potion, phantom Rip %.1fs, Rip casts %d, Bites %d", refusedRip, worst, M.count("Rip"), M.count("Ferocious Bite"))
+  end)
+
   return table.concat(out, "\n")
 end

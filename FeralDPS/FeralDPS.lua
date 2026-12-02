@@ -4159,7 +4159,17 @@ function FeralDPS_OnLoad()
       -- (Reshift, Tiger's Fury, Berserk, Enrage) cannot be refused for range,
       -- facing or position - that line is the swing's, not the cast's.
       if string.find(m, "loot") or string.find(m, "inventory is full") then return end
+      -- 1.16.14: ... but only a line that can be the item's. On Razorgore
+      -- (2 Dec) the potion went out 0.25s before a Rip that the game refused
+      -- inside the GCD ("Ability is not ready yet."). The line was given to
+      -- the potion, the Rip timer stayed at 16s, and five combo points went
+      -- into a Bite with no Rip on the boss. A line that names an ability or
+      -- a spell, or that follows an ability pressed after the item, belongs
+      -- to the ability.
+      local afterItem = attempt and F_.lastAttemptTime > (F_.itemUseAt or 0)
+      local namesSpell = string.find(m, "ability") or string.find(m, "spell")
       if F_.itemPending and (now - (F_.itemUseAt or 0)) < 0.6
+         and not afterItem and not namesSpell
          and (string.find(m, "item") or string.find(m, "not ready") or string.find(m, "can't") or string.find(m, "full")) then
         F_.itemPending.err = msg
         return
